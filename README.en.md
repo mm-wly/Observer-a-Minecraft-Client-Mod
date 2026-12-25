@@ -92,8 +92,7 @@ On Linux/macOS, run `sh ./gradlew assemble`. The first build requires an interne
 
 ## Downloads & Compatible Versions
 
-- [Minecraft 26.3: Observer v2.1.0](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.0)
-- [Minecraft 26.2: Observer v2.0.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.0.1)
+[Minecraft 26.3：Observer v2.1.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.1)
 
 Please download the JAR file from the corresponding Release.
 
