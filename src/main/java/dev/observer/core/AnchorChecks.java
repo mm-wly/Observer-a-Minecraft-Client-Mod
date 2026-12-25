@@ -9,6 +9,8 @@ public final class AnchorChecks {
     private static final Set<String> BASE=Set.of("sandstone","stone","andesite","granite","diorite");
     private static final Set<String> COVER=Set.of("sand","sandstone","gravel","stone","andesite","granite","diorite");
     private static final Set<String> COBBLE=Set.of("cobblestone","mossy_cobblestone");
+    public static boolean treasureContext(String id) {return COVER.contains(id);}
+    public static boolean dungeonContext(String id) {return COBBLE.contains(id);}
     public static Optional<Target> treasure(Function<Position,String> blocks,Position p) {
         if(!blocks.apply(p).equals("chest")||Math.floorMod(p.x(),16)!=9||Math.floorMod(p.z(),16)!=9)return Optional.empty();
         if(!BASE.contains(blocks.apply(p.offset(0,-1,0))))return Optional.empty();
@@ -19,12 +21,19 @@ public final class AnchorChecks {
     }
     public static Optional<Target> dungeon(Function<Position,String> blocks,Position p) {
         if(!blocks.apply(p).equals("spawner"))return Optional.empty();
+        // The four possible rooms overlap. Read each floor/wall position at most once.
+        String[] lower=new String[81],upper=new String[81];
         int best=0,bx=0,bz=0;
         for(int rx=2;rx<=3;rx++)for(int rz=2;rz<=3;rz++) {
             int floor=0,moss=0,walls=0;
             for(int x=-rx-1;x<=rx+1;x++)for(int z=-rz-1;z<=rz+1;z++) {
-                String id=blocks.apply(p.offset(x,-1,z));if(COBBLE.contains(id))floor++;if(id.equals("mossy_cobblestone"))moss++;
-                if(Math.abs(x)==rx+1||Math.abs(z)==rz+1)if(COBBLE.contains(blocks.apply(p.offset(x,1,z))))walls++;
+                int index=(x+4)*9+z+4;
+                if(lower[index]==null)lower[index]=blocks.apply(p.offset(x,-1,z));
+                String id=lower[index];if(COBBLE.contains(id))floor++;if(id.equals("mossy_cobblestone"))moss++;
+                if(Math.abs(x)==rx+1||Math.abs(z)==rz+1){
+                    if(upper[index]==null)upper[index]=blocks.apply(p.offset(x,1,z));
+                    if(COBBLE.contains(upper[index]))walls++;
+                }
             }
             int area=(2*rx+3)*(2*rz+3);
             if(floor>=area*.6&&moss>=6&&walls>=8&&floor+walls>best){best=floor+walls;bx=rx+1;bz=rz+1;}

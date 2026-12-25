@@ -7,7 +7,9 @@ import java.util.function.BooleanSupplier;
 /** CPU work only. Never calls Minecraft or touches mutable world objects. */
 final class SearchComputer {
     record Request(int id,String category,String name) {}
-    record Answer(int id,long count,List<Target> targets,long membership) {}
+    record Answer(int id,long count,List<Target> targets,long membership,List<Target> allStructures) {
+        Answer(int id,long count,List<Target> targets,long membership){this(id,count,targets,membership,List.of());}
+    }
     /** Mutable indexes are owned exclusively by the one search worker, fed by immutable deltas. */
     static final class Cache {
         final Map<SectionKey,LoadedWorldIndex.SectionData> snapshot=new HashMap<>();
@@ -26,13 +28,15 @@ final class SearchComputer {
             var delta=new HashMap<SectionKey,LoadedWorldIndex.SectionData>();
             for(var k:snapshot.keySet())if(!next.containsKey(k))delta.put(k,null);
             next.forEach((k,v)->{if(!Objects.equals(dimension,dim)||snapshot.get(k)!=v)delta.put(k,v);});
-            apply(delta,dim);lastFull=next;
+            apply(delta,dim,()->false);lastFull=next;
         }
-        void apply(Map<SectionKey,LoadedWorldIndex.SectionData> delta,String dim) {
+        void apply(Map<SectionKey,LoadedWorldIndex.SectionData> delta,String dim,BooleanSupplier cancelled) {
             if(!Objects.equals(dimension,dim)) {
                 snapshot.clear();evidence.clear();details.clear();lava.clear();blocks.clear();biomes.clear();detectors.clear();landmarks.clear();specialized.clear();dimension=dim;
             }
             for(var entry:delta.entrySet()) {
+                // A cancelled worker owns a retired cache. Never publish a partial batch.
+                if(cancelled.getAsBoolean())throw new java.util.concurrent.CancellationException();
                 appliedSections++;
                 var key=entry.getKey();var next=entry.getValue();var old=snapshot.get(key);
                 var before=old==null?null:old.evidence();var after=next==null?null:next.evidence();
@@ -47,7 +51,11 @@ final class SearchComputer {
                 boolean detailChange=(before!=null&&before.hasDetails()||after!=null&&after.hasDetails())&&(after==null||!after.sameDetails(before));
                 if(!Objects.equals(before==null?null:before.materials.get("calcite"),after==null?null:after.materials.get("calcite"))
                     || !Objects.equals(before==null?null:before.materials.get("smooth_basalt"),after==null?null:after.materials.get("smooth_basalt")))invalidate("amethyst_geode");
-                if(detailChange){invalidate("mineshaft");invalidate("mineshaft_mesa");invalidate("swamp_hut");invalidate("amethyst_geode");}
+                if(detailChange){
+                    invalidate("mineshaft");invalidate("mineshaft_mesa");invalidate("swamp_hut");
+                    for(String id:List.of("amethyst_block","budding_amethyst"))
+                        if(!Objects.equals(before==null?null:before.anchors.get(id),after==null?null:after.anchors.get(id)))invalidate("amethyst_geode");
+                }
                 if(after!=null&&after.hasDetails())details.put(key,after);else details.remove(key);
                 if(!Objects.equals(old==null?null:old.lavaSources(),next==null?null:next.lavaSources())) {
                     if(next!=null&&!next.lavaSources().isEmpty())lava.put(key,next.lavaSources());else lava.remove(key);
@@ -74,7 +82,7 @@ final class SearchComputer {
     }
     static List<Answer> computeDelta(List<Request> requests,Map<SectionKey,LoadedWorldIndex.SectionData> delta,
                                     String dimension,double x,double y,double z,int limit,BooleanSupplier cancelled,Cache cache) {
-        try(var timing=SearchProfile.start("apply delta")){cache.apply(delta,dimension);}
+        try(var timing=SearchProfile.start("apply delta")){cache.apply(delta,dimension,cancelled);}
         return computePrepared(requests,dimension,x,y,z,limit,cancelled,cache);
     }
     static List<Answer> compute(List<Request> requests,Map<SectionKey,LoadedWorldIndex.SectionData> snapshot,
@@ -99,7 +107,7 @@ final class SearchComputer {
                 if(cancelled.getAsBoolean())return List.of();
                 result.add(new Answer(q.id,spatial==null?0:spatial.count(),targets,spatial==null?0:spatial.membership()));continue;
             }
-            var nearest=new PriorityQueue<Target>(limit,order.reversed());long count=0,membership=0;
+            var nearest=new PriorityQueue<Target>(limit,order.reversed());long count=0,membership=0;List<Target> allStructures=List.of();
             if(q.category.equals("biome")) {
                 var spatial=cache.biomes.get(q.name);
                 var targets=spatial==null?List.<Target>of():spatial.targets(x,y,z,cancelled);
@@ -141,9 +149,10 @@ final class SearchComputer {
                 try(var mergeTiming=SearchProfile.start("merge:"+id)){found=CandidateMerger.merge(id,found,cancelled);}
                 cache.landmarks.put(q.category+":"+id,found);
                 }
+                if(q.category.equals("structure")&&!id.equals("buried_treasure"))allStructures=found;
                 membership=TargetMembership.of(found);count=found.size();for(var t:found)retain(nearest,t,limit,order);
             }
-            var sorted=new ArrayList<>(nearest);sorted.sort(order);result.add(new Answer(q.id,count,List.copyOf(sorted),membership));
+            var sorted=new ArrayList<>(nearest);sorted.sort(order);result.add(new Answer(q.id,count,List.copyOf(sorted),membership,allStructures));
             }
         }
         return List.copyOf(result);

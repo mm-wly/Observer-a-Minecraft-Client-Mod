@@ -31,7 +31,7 @@ public final class CandidateMerger {
     public static List<Target> merge(String name,List<Target> source,BooleanSupplier cancelled) {
         var p=policy(name);if(source.size()<2||p.gap<0)return source;
         var list=new ArrayList<>(source);list.sort(Comparator.comparingInt((Target t)->t.box().minX()).thenComparing(Target::key));
-        int n=list.size();int[] parent=new int[n];Box[] bounds=new Box[n];
+        int n=list.size();int[] parent=new int[n],sizes=new int[n];Arrays.fill(sizes,1);Box[] bounds=new Box[n];
         for(int i=0;i<n;i++){parent[i]=i;bounds[i]=list.get(i).box();}
         var active=new ArrayList<Integer>();
         for(int i=0;i<n;i++) {
@@ -41,7 +41,8 @@ public final class CandidateMerger {
                 if(cancelled.getAsBoolean())return List.of();
                 int a=root(parent,i),c=root(parent,j);if(a==c||!connects(b,list.get(j).box(),p))continue;
                 var union=bounds[a].union(bounds[c]);if(union.span()>p.span)continue;
-                parent[c]=a;bounds[a]=union;
+                if(sizes[c]>sizes[a]){int tmp=a;a=c;c=tmp;}
+                parent[c]=a;sizes[a]+=sizes[c];bounds[a]=union;
             }
             active.add(i);
         }

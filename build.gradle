@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.17.12'
     id 'maven-publish'
 }
-version = '2.1.1'
+version = '2.1.2'
 group = 'dev.observer'
 base { archivesName = 'observer' }
 repositories { mavenCentral() }

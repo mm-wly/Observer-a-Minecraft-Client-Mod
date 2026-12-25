@@ -76,7 +76,7 @@ public final class ObserverClient implements ClientModInitializer {
         LOG.info("Observer client initialized (Minecraft 26.3, loaded client data only)");
     }
     public boolean isGlowing(Entity entity) { return entity.level()==world&&entity.isAlive()&&glowing.contains(entity.getUUID()); }
-    public void changed(net.minecraft.core.BlockPos p,net.minecraft.world.level.block.state.BlockState oldState,net.minecraft.world.level.block.state.BlockState newState) { if(!sessions.isEmpty())index.changed(new SectionKey(p.getX()>>4,p.getY()>>4,p.getZ()>>4),oldState,newState); }
+    public void changed(net.minecraft.core.BlockPos p,net.minecraft.world.level.block.state.BlockState oldState,net.minecraft.world.level.block.state.BlockState newState) { if(!sessions.isEmpty())index.changed(p,oldState,newState); }
     public void clear() {
         if(navigation!=null&&Minecraft.getInstance().player!=null)Minecraft.getInstance().player.sendOverlayMessage(Component.empty());
         invalidateWorker();queuedUnloads.clear();sessions.clear();clicks.clear();glowing=Set.of();renderTargets=List.of();ObserverRenderer.clear();navigation=null;index.reset();searchSubmissions=unloadBatches=0;
@@ -138,17 +138,13 @@ public final class ObserverClient implements ClientModInitializer {
         if(pending!=null&&pending.isDone()) {
             try { if(pendingGeneration==generation)for(var a:pending.get()) {
                 var s=sessions.get(a.id());if(s!=null){
-                    s.targets=filterRemoved(s,removedDuringSearch,a.targets());s.count=s.targets==a.targets()?a.count():s.targets.size();
-                    s.membership=a.membership();
-                    if(s.tracked()){
-                        s.targets=s.instances.update(s.targets);
-                        if(s.count==s.targets.size())s.membership=TargetMembership.of(s.targets);
-                    }
-                    s.computed=true;s.complete=pendingComplete&&pendingTopology==index.topologyRevision;visualDirty=true;
+                    s.accept(a);
+                    s.afterRemovals(filterRemoved(s,removedDuringSearch,s.targets));
+                    s.complete=pendingComplete&&pendingTopology==index.topologyRevision;visualDirty=true;
                 }
-            }} catch(CancellationException ignored) {}
-            catch(ExecutionException e) {LOG.error("Snapshot search failed",e.getCause());message(text("search_failed"));}
-            catch(InterruptedException e) {Thread.currentThread().interrupt();LOG.warn("Interrupted while collecting search results",e);}
+            }} catch(CancellationException ignored) {invalidateWorker();}
+            catch(ExecutionException e) {invalidateWorker();lastCompute=now;LOG.error("Snapshot search failed",e.getCause());message(text("search_failed"));}
+            catch(InterruptedException e) {invalidateWorker();Thread.currentThread().interrupt();LOG.warn("Interrupted while collecting search results",e);}
             pending=null;removedDuringSearch.clear();
         }
         if(now-lastEntities>=100_000_000L){phase=metrics.enabled?System.nanoTime():0;updateEntities(mc);if(metrics.enabled)metrics.phase(5,System.nanoTime()-phase);lastEntities=now;}
@@ -254,7 +250,8 @@ public final class ObserverClient implements ClientModInitializer {
             // A biome may span every loaded chunk; drawing every sample grid obscures useful targets.
             if(s.category.equals("biome"))continue;
             int boxes=0;
-            for(var t:s.targets) {
+            var visible=s.category.equals("entity")?s.targets:Results.nearest(s.targets,config.maxRenderBoxes,mc.player.getX(),mc.player.getY(),mc.player.getZ());
+            for(var t:visible) {
                 if(!loaded(t))continue;
                 if(t.entityId()>=0)entities.add(UUID.fromString(t.key()));
                 else {unique.putIfAbsent(t.box(),t);if(++boxes>=config.maxRenderBoxes)break;}

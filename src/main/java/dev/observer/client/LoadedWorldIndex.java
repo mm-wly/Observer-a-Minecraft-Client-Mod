@@ -68,6 +68,9 @@ public final class LoadedWorldIndex {
             var chunk=level.getChunkSource().getChunk(p.x(),p.z(),ChunkStatus.FULL,false);if(chunk!=null)load(chunk);
         }
         var ordered=new ArrayList<>(pendingColumns.values());var p=mc.player.blockPosition();
+        var backlog=new ArrayList<>(dirty);
+        backlog.sort(Comparator.comparingDouble(k->k.minBlockDistanceSquared(p.getX(),p.getY(),p.getZ())));
+        dirty.clear();dirty.addAll(backlog);
         ordered.sort(Comparator.comparingDouble(c->Math.pow(c.x()*16+8-p.getX(),2)+Math.pow(c.z()*16+8-p.getZ(),2)));
         pendingColumns.clear();for(var c:ordered)pendingColumns.put(SectionColumns.key(c.x,c.z),c);
         return true;
@@ -100,21 +103,38 @@ public final class LoadedWorldIndex {
         supportColumns.remove(SectionColumns.key(x,z));
         if(job!=null&&job.key.x()==x&&job.key.z()==z)job=null;
     }
-    public void changed(SectionKey key) {
-        // Adjacent sections may contain a treasure/spawner whose context changed.
-        int radius=treasure||dungeons?1:0;
-        for(int dx=-radius;dx<=radius;dx++)for(int dy=-radius;dy<=radius;dy++)for(int dz=-radius;dz<=radius;dz++) {
-            var k=key.offset(dx,dy,dz);if(known.contains(k))dirty.add(k);
-        }
-        if(job!=null&&Math.abs(job.key.x()-key.x())<=radius&&Math.abs(job.key.y()-key.y())<=radius&&Math.abs(job.key.z()-key.z())<=radius)job=null;
+    private void prioritize(SectionKey key) {
+        if(!known.contains(key))return;
+        dirty.addFirst(key);
+        if(job!=null&&job.key.equals(key))job=null;
     }
     public void biomesChanged(int x,int z) {
         dirty.addAll(columns.get(x,z));
         if(job!=null&&job.key.x()==x&&job.key.z()==z)job=null;
     }
-    public void changed(SectionKey key,net.minecraft.world.level.block.state.BlockState oldState,net.minecraft.world.level.block.state.BlockState newState) {
+    public void changed(net.minecraft.core.BlockPos p,net.minecraft.world.level.block.state.BlockState oldState,
+                        net.minecraft.world.level.block.state.BlockState newState) {
         if(oldState==newState)return;
-        if(mines&&passageRequested.contains(key)||treasure||dungeons||relevant(oldState)||relevant(newState))changed(key);
+        var key=new SectionKey(p.getX()>>4,p.getY()>>4,p.getZ()>>4);
+        var old=sample(oldState);var next=sample(newState);
+        if(oldState.getBlock()==newState.getBlock()&&old.lava==next.lava&&old.passage==next.passage)return;
+        if(old.wanted()||next.wanted()||mines&&passageRequested.contains(key)&&old.passage!=next.passage)
+            prioritize(key);
+        if(!treasure&&!dungeons)return;
+        String a=shortId(oldState.getBlock()),b=shortId(newState.getBlock());
+        int x=p.getX(),y=p.getY(),z=p.getZ();
+        // A treasure chest is always at local (9,9); only vertical neighbors can cross a section.
+        if(treasure&&(AnchorChecks.treasureContext(a)||AnchorChecks.treasureContext(b))) {
+            int distance=Math.abs((x&15)-9)+Math.abs((z&15)-9);
+            if(distance==1)prioritize(key);
+            if(distance==0)for(int dy:new int[]{-1,1})prioritize(new SectionKey(key.x(),(y+dy)>>4,key.z()));
+        }
+        if(dungeons&&(AnchorChecks.dungeonContext(a)||AnchorChecks.dungeonContext(b))) {
+            // Room floors and walls are one level below/above spawners, at most four blocks away.
+            for(int sx=(x-4)>>4;sx<=(x+4)>>4;sx++)
+            for(int sz=(z-4)>>4;sz<=(z+4)>>4;sz++)
+            for(int sy=(y-1)>>4;sy<=(y+1)>>4;sy++)prioritize(new SectionKey(sx,sy,sz));
+        }
     }
     private boolean relevant(net.minecraft.world.level.block.state.BlockState state) {
         return sample(state).wanted();
