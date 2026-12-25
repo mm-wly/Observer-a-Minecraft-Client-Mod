@@ -9,7 +9,6 @@ public final class MineshaftDetector {
     public static final Set<String> DETAILS=Set.of("oak_fence","dark_oak_fence","oak_planks","dark_oak_planks","rail","cobweb");
     private record Frame(Position p,boolean alongX) {}
     public static List<Target> detect(Rule rule,String dimension,Map<SectionKey,SectionEvidence> index,BooleanSupplier cancelled) {
-        if(!dimension.equals("overworld")&&!dimension.equals("minecraft:overworld"))return List.of();
         String wood=rule.id().equals("mineshaft_mesa")?"dark_oak":"oak";
         var fences=new HashSet<Position>();var planks=new HashSet<Position>();var clues=new HashSet<Position>();
         for(var s:index.values()) {

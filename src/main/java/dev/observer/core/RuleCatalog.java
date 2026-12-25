@@ -36,7 +36,7 @@ public final class RuleCatalog {
         a.add(r("swamp_hut","overworld","swamp",32,1,"cauldron,water_cauldron,lava_cauldron,powder_snow_cauldron,potted_red_mushroom,flower_pot","observer.evidence.hut_rule",g(1,"cauldron,water_cauldron,lava_cauldron,powder_snow_cauldron"),g(1,"potted_red_mushroom,flower_pot")));
         a.add(r("stronghold","overworld","",160,1,STONEBRICK+",end_portal_frame,iron_bars","observer.evidence.stronghold",g(16,STONEBRICK),g(1,"iron_door,end_portal_frame"),g(3,"iron_bars,mossy_stone_bricks,cracked_stone_bricks")));
         a.add(r("monument","overworld","",80,1,"prismarine,prismarine_bricks,dark_prismarine,sea_lantern","observer.evidence.monument",g(24,"prismarine,prismarine_bricks"),g(4,"dark_prismarine"),g(1,"sea_lantern")));
-        a.add(r("ocean_ruin_cold","overworld","ocean",48,1,STONEBRICK+",cobblestone,mossy_cobblestone,suspicious_gravel","observer.evidence.ocean_ruin_cold",g(12,STONEBRICK+",cobblestone,mossy_cobblestone"),g(1,"chest,suspicious_gravel")));
+        a.add(r("ocean_ruin_cold","overworld","ocean",48,1,STONEBRICK+",cobblestone,mossy_cobblestone,suspicious_gravel","observer.evidence.ocean_ruin_cold",g(12,STONEBRICK+",cobblestone,mossy_cobblestone"),g(3,STONEBRICK),g(1,"chest,suspicious_gravel")));
         a.add(r("ocean_ruin_warm","overworld","ocean",48,1,"sandstone,cut_sandstone,chiseled_sandstone,suspicious_sand","observer.evidence.ocean_ruin_warm",g(12,"sandstone,cut_sandstone,chiseled_sandstone"),g(1,"suspicious_sand,chest")));
         for(String id:List.of("shipwreck","shipwreck_beached"))
             a.add(r(id,"overworld","coast",64,1,WOOD+","+SHIP_PARTS+",chest","observer.evidence.shipwreck",g(12,WOOD+","+SHIP_PARTS),g(1,"chest"),g(3,SHIP_PARTS),g(1,"oak_trapdoor,spruce_trapdoor,birch_trapdoor,jungle_trapdoor,acacia_trapdoor,dark_oak_trapdoor,mangrove_trapdoor,cherry_trapdoor,pale_oak_trapdoor,bamboo_trapdoor,crimson_trapdoor,warped_trapdoor")));
@@ -45,7 +45,7 @@ public final class RuleCatalog {
         a.add(r("nether_fossil","the_nether","",32,0,"bone_block","observer.evidence.nether_fossil",g(5,"bone_block")));
         a.add(r("end_city","the_end","",144,1,"purpur_block,purpur_pillar,end_stone_bricks","observer.evidence.end_city",g(16,"purpur_block,purpur_pillar"),g(4,"end_stone_bricks,end_rod")));
         a.add(r("ancient_city","overworld","",208,1,"reinforced_deepslate,polished_deepslate,deepslate_bricks,deepslate_tiles","observer.evidence.ancient_city",g(32,"polished_deepslate,deepslate_bricks,deepslate_tiles"),g(2,"reinforced_deepslate,soul_lantern"),g(4,"reinforced_deepslate,gray_wool,cyan_wool,light_blue_wool")));
-        a.add(r("trail_ruins","overworld","",80,1,"suspicious_gravel,mud_bricks,terracotta,bricks","observer.evidence.trail_ruins",g(2,"suspicious_gravel"),g(8,"mud_bricks,bricks,terracotta")));
+        a.add(r("trail_ruins","overworld","",80,1,"suspicious_gravel,mud_bricks,terracotta,bricks","observer.evidence.trail_ruins",g(2,"suspicious_gravel"),g(8,"mud_bricks,bricks,terracotta"),g(2,"mud_bricks,bricks")));
         a.add(r("trial_chambers","overworld","",144,1,TUFF+",trial_spawner,vault","observer.evidence.trial_chambers",g(16,TUFF),g(1,"trial_spawner,vault")));
         for(String family:List.of("plains","desert","savanna","snowy","taiga")) {
             String material=switch(family) { case "desert"->"sandstone,cut_sandstone,smooth_sandstone"; case "savanna"->"acacia_planks,acacia_log,terracotta"; case "snowy","taiga"->"spruce_planks,spruce_log,stripped_spruce_log,cobblestone"; default->"oak_planks,oak_log,cobblestone"; };

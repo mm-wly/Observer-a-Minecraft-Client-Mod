@@ -45,7 +45,9 @@ final class SearchComputer {
                 names.clear();if(old!=null)names.addAll(old.biomes().keySet());if(next!=null)names.addAll(next.biomes().keySet());
                 for(String name:names){var a=old==null?null:old.biomes().get(name);var b=next==null?null:next.biomes().get(name);if(!Objects.equals(a,b))biomes.computeIfAbsent(name,n->new BiomeIndex()).put(key,b);}
                 boolean detailChange=(before!=null&&before.hasDetails()||after!=null&&after.hasDetails())&&(after==null||!after.sameDetails(before));
-                if(detailChange){invalidate("mineshaft");invalidate("mineshaft_mesa");invalidate("swamp_hut");}
+                if(!Objects.equals(before==null?null:before.materials.get("calcite"),after==null?null:after.materials.get("calcite"))
+                    || !Objects.equals(before==null?null:before.materials.get("smooth_basalt"),after==null?null:after.materials.get("smooth_basalt")))invalidate("amethyst_geode");
+                if(detailChange){invalidate("mineshaft");invalidate("mineshaft_mesa");invalidate("swamp_hut");invalidate("amethyst_geode");}
                 if(after!=null&&after.hasDetails())details.put(key,after);else details.remove(key);
                 if(!Objects.equals(old==null?null:old.lavaSources(),next==null?null:next.lavaSources())) {
                     if(next!=null&&!next.lavaSources().isEmpty())lava.put(key,next.lavaSources());else lava.remove(key);
@@ -104,14 +106,13 @@ final class SearchComputer {
                 membership=TargetMembership.of(targets);count=targets.size();for(var t:targets)retain(nearest,t,limit,order);
             } else {
                 String id=q.name.substring("minecraft:".length());List<Target> found=cache.landmarks.get(q.category+":"+id);
-                boolean overworld=dimension.equals("overworld")||dimension.equals("minecraft:overworld");
                 if(found==null) {
                 var rules=cache.rules(q.category,id);
                 cache.detectionRuns++;
                 if(Set.of("buried_treasure","dungeon","lava_lake").contains(id)) {
                     found=cache.specialized.get(id);
                     if(found==null) {
-                        found=!overworld?List.of():switch(id) {
+                        found=switch(id) {
                             case "buried_treasure" -> snapshot.values().stream().flatMap(v->v.treasure().stream()).toList();
                             case "dungeon" -> snapshot.values().stream().flatMap(v->v.dungeons().stream()).toList();
                             default -> ConnectedFeatures.lava(cache.lava,cancelled);
@@ -124,7 +125,9 @@ final class SearchComputer {
                     for(var rule:rules) {
                         String key="rule:"+rule.id();var detected=cache.landmarks.get(key);
                         if(detected==null) {
-                            if(rule.id().startsWith("mineshaft")||rule.id().equals("swamp_hut")) {
+                            if(rule.id().equals("amethyst_geode")) {
+                                detected=Geodes.detect(cache.evidence,cancelled);
+                            } else if(rule.id().startsWith("mineshaft")||rule.id().equals("swamp_hut")) {
                                 detected=Detector.detect(rule,dimension,cache.details,cancelled);
                             } else detected=cache.detectors.computeIfAbsent(rule.id(),idKey->new Detector.Incremental(rule,dimension)).detect(cache.evidence,cancelled);
                             if(cancelled.getAsBoolean())return List.of();

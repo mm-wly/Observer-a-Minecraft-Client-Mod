@@ -138,8 +138,13 @@ public final class ObserverClient implements ClientModInitializer {
         if(pending!=null&&pending.isDone()) {
             try { if(pendingGeneration==generation)for(var a:pending.get()) {
                 var s=sessions.get(a.id());if(s!=null){
-                    s.targets=removedDuringSearch.filter(a.targets());s.count=s.targets==a.targets()?a.count():s.targets.size();
-                    s.membership=a.membership();s.computed=true;s.complete=pendingComplete&&pendingTopology==index.topologyRevision;visualDirty=true;
+                    s.targets=filterRemoved(s,removedDuringSearch,a.targets());s.count=s.targets==a.targets()?a.count():s.targets.size();
+                    s.membership=a.membership();
+                    if(s.tracked()){
+                        s.targets=s.instances.update(s.targets);
+                        if(s.count==s.targets.size())s.membership=TargetMembership.of(s.targets);
+                    }
+                    s.computed=true;s.complete=pendingComplete&&pendingTopology==index.topologyRevision;visualDirty=true;
                 }
             }} catch(CancellationException ignored) {}
             catch(ExecutionException e) {LOG.error("Snapshot search failed",e.getCause());message(text("search_failed"));}
@@ -193,11 +198,30 @@ public final class ObserverClient implements ClientModInitializer {
         if(t.entityId()>=0){var e=world.getEntity(t.entityId());return e!=null&&e.isAlive()&&e.getUUID().toString().equals(t.key());}
         var p=t.position();return receivedChunks.contains(new net.minecraft.world.level.ChunkPos(p.x()>>4,p.z()>>4))&&world.getChunkSource().getChunk(p.x()>>4,p.z()>>4,ChunkStatus.FULL,false)!=null;
     }
+    private List<Target> filterRemoved(SearchSession s,ChunkRemovals removed,List<Target> values) {
+        if(!s.tracked()||removed.isEmpty())return removed.filter(values);
+        // Until the next snapshot, a dropped edge chunk need not invalidate a loaded focus.
+        ArrayList<Target> kept=null;
+        for(int i=0;i<values.size();i++) {
+            var t=values.get(i);
+            if(removed.intersects(Box.block(t.position()))) {
+                if(kept==null)kept=new ArrayList<>(values.subList(0,i));
+            } else if(kept!=null)kept.add(t);
+        }
+        return kept==null?values:List.copyOf(kept);
+    }
     private void purgeUnloaded(ChunkRemovals removed) {
         // Once per tick, not once per chunk packet. Opaque clicks are checked lazily on use.
-        for(var s:sessions.values()){var next=removed.filter(s.targets);if(next!=s.targets){s.targets=next;s.computed=false;}s.complete=false;}
+        for(var s:sessions.values()){var next=filterRemoved(s,removed,s.targets);if(next!=s.targets){s.targets=next;s.computed=false;}s.complete=false;}
         renderTargets=removed.filter(renderTargets);visualDirty=true;
-        if(navigation!=null&&removed.intersects(navigation.box()))stopNavigation();
+        if(navigation!=null&&removed.intersects(navigation.box())&&!sessions.get(navigationSession).tracked())stopNavigation();
+    }
+    private ClickTarget resolve(ClickTarget link) {
+        if(link==null)return null;
+        var s=sessions.get(link.sessionId());
+        if(s==null||!s.tracked())return link;
+        var latest=s.instances.current(link.target().key());
+        return latest==null?null:new ClickTarget(s.id,latest);
     }
     private boolean validLink(ClickTarget link) {
         var s=sessions.get(link.sessionId());var t=link.target();
@@ -217,7 +241,15 @@ public final class ObserverClient implements ClientModInitializer {
     }
     private void updateVisuals(Minecraft mc) {
         var entities=new HashSet<UUID>();var unique=new HashMap<Box,Target>();
-        if(navigation!=null&&!validLink(new ClickTarget(navigationSession,navigation)))stopNavigation();
+        if(navigation!=null) {
+            var link=resolve(new ClickTarget(navigationSession,navigation));
+            if(link!=null&&validLink(link))navigation=link.target();
+            else {
+                var session=sessions.get(navigationSession);
+                if(session==null||!session.tracked()||session.complete)stopNavigation();
+                else mc.player.sendOverlayMessage(Component.empty());
+            }
+        }
         for(var s:sessions.values()) {
             // A biome may span every loaded chunk; drawing every sample grid obscures useful targets.
             if(s.category.equals("biome"))continue;
@@ -231,7 +263,7 @@ public final class ObserverClient implements ClientModInitializer {
         if(navigation!=null&&sessions.get(navigationSession).category.equals("biome"))unique.put(navigation.box(),navigation);
         glowing=Set.copyOf(entities);
         renderTargets=Results.nearest(unique.values(),config.maxRenderBoxes,mc.player.getX(),mc.player.getY(),mc.player.getZ());
-        if(navigation!=null) {
+        if(navigation!=null&&validLink(new ClickTarget(navigationSession,navigation))) {
             var t=navigation;
             if(t.entityId()>=0){var e=world.getEntity(t.entityId());var p=new Position((int)Math.floor(e.getX()),(int)Math.floor(e.getY()),(int)Math.floor(e.getZ()));t=new Target(t.key(),p,t.box(),false,t.evidence(),t.entityId(),e.getX(),e.getY(),e.getZ());navigation=t;}
             mc.player.sendOverlayMessage(text("navigation",t.position().x(),t.position().y(),t.position().z(),Results.distance(t,mc.player.getX(),mc.player.getY(),mc.player.getZ())));
@@ -267,7 +299,7 @@ public final class ObserverClient implements ClientModInitializer {
     private Component pageLink(String text,int id,int page) {return text(text).withStyle(s->s.withColor(ChatFormatting.YELLOW).withClickEvent(new ClickEvent.RunCommand("/obs page "+id+" "+page)));}
     public Collection<String> clickTokens() {return Collections.unmodifiableSet(clicks.keySet());}
     public int look(String token) {
-        var link=clicks.get(token);var mc=Minecraft.getInstance();
+        var link=resolve(clicks.get(token));var mc=Minecraft.getInstance();
         if(link==null||!validLink(link)||mc.player==null){message(text("target_expired"));return 0;}
         var t=link.target();
         double tx=t.position().x()+.5,ty=t.position().y()+.5,tz=t.position().z()+.5;

@@ -161,7 +161,7 @@ public final class LoadedWorldIndex {
         found=new Sample(blockQueries.contains(full)?full:null,material?shortName:null,
                 state.isAir()||switch(shortName){case "rail","cobweb","torch","wall_torch","chain"->true;default->false;},
                 material&&(shortName.equals("oak_fence")||shortName.equals("dark_oak_fence")),
-                mines&&MineshaftDetector.DETAILS.contains(shortName)||HutDetector.detail(shortName),
+                mines&&MineshaftDetector.DETAILS.contains(shortName)||HutDetector.detail(shortName)||Geodes.core(shortName),
                 treasure&&shortName.equals("chest"),dungeons&&shortName.equals("spawner"),shortName.equals("lava")&&state.getFluidState().isSource());
         samples.put(state,found);return found;
     }

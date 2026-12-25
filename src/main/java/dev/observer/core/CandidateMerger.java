@@ -17,8 +17,8 @@ public final class CandidateMerger {
             case "mansion","monument" -> new Policy(8,12,160);
             case "stronghold","fortress","end_city","ancient_city","trial_chambers","bastion_remnant" -> new Policy(12,16,384);
             case "shipwreck","shipwreck_beached","trail_ruins" -> new Policy(4,6,96);
-            case "amethyst_geode","fossil","nether_fossil" -> new Policy(1,1,48);
-            case "buried_treasure","dungeon","lava_lake","swamp_hut" -> new Policy(-1,0,0);
+            case "fossil","nether_fossil" -> new Policy(1,1,48);
+            case "amethyst_geode","buried_treasure","dungeon","lava_lake","swamp_hut" -> new Policy(-1,0,0);
             default -> new Policy(2,4,96);
         };
     }

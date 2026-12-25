@@ -20,12 +20,31 @@ public final class Detector {
         if(section==null||rule.id().equals("buried_treasure")||rule.id().equals("dungeon"))return null;
         Box own=section.bounds(rule.outlineMaterials());if(own==null||!rule.environment(dimension,section.biomes))return null;
         int[] totals=new int[rule.groups().size()];int markers=0,masonry=0;
+        boolean ship=rule.id().startsWith("shipwreck");
+        String firstWood=null;
+        boolean mixed=false;
+        if(ship && !section.materials.containsKey("chest"))return null;
+        if(rule.id().equals("trail_ruins") && section.count(Set.of("mud_bricks","bricks"))==0)return null;
+        if(rule.id().equals("ocean_ruin_cold")) {
+            if(section.count(rule.groups().get(1).blocks())==0)return null;
+            if(section.count(Set.of("mud_bricks","bricks"))>=2 && !section.materials.containsKey("chest"))return null;
+        }
         for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++)for(int dz=-1;dz<=1;dz++) {
             var n=index.get(section.key.offset(dx,dy,dz));if(n==null)continue;
+            if(ship && !mixed)for(var entry:n.materials.entrySet()) {
+                String id=entry.getKey();
+                if(!id.endsWith("_planks") || entry.getValue().count()<2)continue;
+                var chest=section.materials.get("chest").bounds().center();
+                if(entry.getValue().bounds().nearest(chest.x(),chest.y(),chest.z())
+                        .distanceSquared(chest.x()+.5,chest.y()+.5,chest.z()+.5)>16*16)continue;
+                if(firstWood==null)firstWood=id;
+                else if(!firstWood.equals(id)){mixed=true;break;}
+            }
             if(rule.id().equals("fossil")){markers+=DetectionExclusions.markers(n);masonry+=DetectionExclusions.masonry(n);}
             for(int i=0;i<totals.length;i++)totals[i]+=n.count(rule.groups().get(i).blocks());
         }
         for(int i=0;i<totals.length;i++)if(totals[i]<rule.groups().get(i).minimum())return null;
+        if(ship&&!mixed)return null;
         if(DetectionExclusions.rejects(rule.id(),markers,masonry))return null;
         return own;
     }

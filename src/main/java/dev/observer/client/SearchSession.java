@@ -1,8 +1,11 @@
 package dev.observer.client;
 import dev.observer.core.Target;
+import dev.observer.core.InstanceTracker;
 import java.util.List;
 /** Persistent query: report membership changes, not motion or distance reordering. */
 public final class SearchSession {
+    public final InstanceTracker instances=new InstanceTracker();
+    public boolean tracked(){return category.equals("structure")&&!name.equals("minecraft:buried_treasure");}
     public final int id;
     public final String category,name;
     public long nextReport,membership;
@@ -15,5 +18,5 @@ public final class SearchSession {
     public String queryKey() {return category+":"+name;}
     public boolean shouldReport(long now) {return computed&&(!announced?(complete||count>0):now>=nextReport&&(count!=reportedCount||membership!=reportedMembership));}
     public void reported(long now) {announced=true;reportedCount=count;reportedMembership=membership;nextReport=now+1_000_000_000L;}
-    public void resetResults(){targets=List.of();count=membership=0;computed=complete=false;}
+    public void resetResults(){instances.clear();targets=List.of();count=membership=0;computed=complete=false;}
 }
