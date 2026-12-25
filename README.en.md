@@ -1,97 +1,73 @@
-# Observer 2.1.0
-
 [简体中文](readme.md) | English
+# Observer 2.1.1
 
-A command-driven, client-only Fabric mod for searching, tracking and highlighting loaded Minecraft Java 26.3 world data. The server does not need Observer.
+Observer is a client-side Fabric mod for Minecraft Java Edition 26.3. It uses commands to search for blocks, entities, biomes, and structure candidates currently loaded on the client, continuously updating results, rendering highlights, and providing camera navigation.
 
 ## Installation
 
-Requires Java 25, Fabric Loader 0.19.5 and Fabric API 0.161.0+26.3. Put `observer-2.1.0.jar` in your instance's `mods` folder, keeping only one Observer version.
+1. Prepare Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5**, and Fabric API **0.161.0+26.3**.
+2. Download `observer-2.1.0.jar` from the corresponding Release linked at the bottom, place it into your game instance's `mods` folder, and install Fabric API as well.
+3. Ensure there is only one copy of Observer in the `mods` folder, then launch the game and enter a world.
 
-In-game messages, errors, navigation, pagination and detection evidence follow Minecraft's language setting. Simplified Chinese and English are included; other languages fall back to English. Commands and registry IDs stay unchanged.
+You do not need to put the source code folder into the game. The mod only reads data actually received by the client and does not access the world seed, server-side structure starting points, or unloaded chunks; it cannot replace a world-wide structure locator. Structure detection may treat player-built structures as candidates.
 
-## Quick start
+## Usage
+
+Press the chat key in-game to open the input box and try the following commands:
 
 ```mcfunction
-/obs structure mineshaft
-/obs structure village
-/obs structure pillager_outpost
-/obs feature amethyst_geode
 /obs block diamond_ore
+/obs structure mineshaft
+/obs feature amethyst_geode
 /obs entity creeper
 /obs biome cherry_grove
 /obs list
 ```
 
-All queries track continuously until cleared. Repeating a query displays its current results without creating another query. Neither `tracking` nor a duration argument is accepted.
+Each query runs continuously until cleared; running the exact same command again will not create a duplicate query. If no results appear, you can walk around to load more chunks, though only currently loaded areas can be searched.
 
-| Command | Behavior |
+`/obs list` displays active queries and their scan progress. Click a query name to view its current results. The chat list displays 8 targets per page; clicking a target line immediately rotates your camera toward the target and displays navigation info without auto-walking or teleporting. Entity navigation tracks moving entities.
+
+```mcfunction
+/obs page 1 2
+/obs clear structure mineshaft
+/obs clear
+```
+
+The first command views page 2 of query ID 1; the second clears the specified query; the last clears all queries, active navigation, and highlights added by Observer.
+
+## Commands & Tab Completion
+
+| Command | Description |
 |---|---|
-| `/obs structure <name>` | Find heuristic structure candidates |
-| `/obs feature <name>` | Find geodes, dungeons, small lava pools or fossils |
-| `/obs block <name>` | Find a block ID, including all its states |
-| `/obs entity <name>` | Find live entities of a registered type |
-| `/obs biome <name>` | Find received three-dimensional biome samples |
-| `/obs list` | Show query count, indexing progress, pending sections, outline count and all active queries; click a query name for current results |
-| `/obs clear <category> <name>` | Remove one query, its links, navigation and highlight contribution |
-| `/obs clear` | Remove every query |
+| `/obs structure <name>` | Structure candidates, e.g., `village`, `mineshaft`, `shipwreck` |
+| `/obs feature <name>` | Features: `amethyst_geode`, `dungeon`, `lava_lake`, `fossil` |
+| `/obs block <name>` | Exact block type, including all block states of that type |
+| `/obs entity <name>` | Living entity types currently received by the client |
+| `/obs biome <name>` | Biome sampling; one matching chunk corresponds to one result |
+| `/obs list` | View active queries and scan status |
+| `/obs clear <category> <name>` | Clear the specified query |
+| `/obs clear` | Clear all queries |
+| `/obs page <page>` | View the specified page of the most recently created query |
+| `/obs page <query_id> <page>` | View the specified page of the specified query |
 
-Tab completion matches the start of any word in a name: `out` completes `pillager_outpost`, and `geode` completes `amethyst_geode`. Separators are `_`, `/`, `.` and `-`; word interiors do not match. An explicit namespace restricts matches: `minecraft:out` completes `minecraft:pillager_outpost`. Search and clear share completion behavior.
+Press `Tab` after typing a name to autocomplete words.
 
-`minecraft:` is optional. Block, entity and biome names come from client registries and can include mod namespaces. Structure and feature rules target vanilla content.
+Structures support both specific variants and unified queries such as `village`, `ocean_ruin`, `mineshaft`, `ruined_portal`, and `shipwreck`. Use `Tab` to view other available names.
 
-`/obs status` has been removed. Chat links use `/obs page <query ID> <page>` and `/obs look <token>` internally. These command names are hidden from Tab suggestions but remain executable. Manual `/obs page <page>` displays a page of the most recently created query. `look` accepts an issued target token, not arbitrary coordinates.
+## Result Semantics
 
-## Supported structures and features
+- Results are sorted by 3D distance from the player to the navigation point. The total match count differs from the retained result count: by default, up to the 4,096 closest results are kept, and up to 512 boxes are rendered.
+- Blocks match exact types (`diamond_ore` does not include `deepslate_diamond_ore`). Structures and features are heuristic candidates; their bounding boxes and counts do not equal server-side generation records.
+- The biome count represents the number of matching chunks, not the number of contiguous biome regions. Underground biomes can also be searched.
+- Chat updates are automatically reported only when entries are added, removed, or replaced; player movement or entity wandering will not spam chat merely due to distance changes.
+- Blocks use cyan boxes, and structures/features use red boxes (thicker and brighter when closer, fainter when farther); entities use the vanilla glowing outline.
+- Switching dimensions preserves query intent and rebuilds results; disconnecting from a world clears all queries. Clearing Observer does not remove vanilla glowing effects applied to entities by the server.
+- In-game messages support Simplified Chinese and English, following the game language; command names and registry IDs are not translated.
 
-Structure families:
+## Configuration
 
-- `village`: plains, desert, savanna, snowy and taiga; variants such as `village_taiga` can be queried separately.
-- `ocean_ruin`: cold and warm variants.
-- `mineshaft`: ordinary and mesa variants.
-- `ruined_portal`: standard, desert, jungle, swamp, mountain, ocean and nether variants.
-- `shipwreck`: ocean and beached, including sideways, upside-down and partial templates. `shipwreck_beached` is accepted as an alias, not a separate query.
-
-Other names: `ancient_city`, `bastion_remnant`, `buried_treasure`, `desert_pyramid`, `end_city`, `fortress`, `igloo`, `jungle_pyramid`, `mansion`, `monument`, `nether_fossil`, `pillager_outpost`, `stronghold`, `swamp_hut`, `trail_ruins`, `trial_chambers`.
-
-Features:
-
-| Name | Evidence and limitations |
-|---|---|
-| `amethyst_geode` | Amethyst, calcite and smooth basalt layers |
-| `dungeon` | Ordinary spawner, mossy/cobblestone floor and chamber geometry |
-| `lava_lake` | Small connected overworld lava-source volume; natural and artificial pools cannot be distinguished |
-| `fossil` | Overworld bone blocks, excluding nearby trial-chamber evidence |
-
-Family queries and variant queries are independent: clearing `village` does not clear `village_plains`.
-
-## Results and navigation
-
-Results are sorted by three-dimensional straight-line distance to the navigation point, eight per page. Coordinates are integers and displayed distances are rounded down. Hover a result for detection evidence; click it to immediately face the target and display its coordinates and distance. Entity navigation follows its position. This does not walk, teleport or mine for you.
-
-The first results, or a completed empty scan, are reported automatically. Later reports occur when targets appear, disappear or are replaced, not merely when you move. Reports are limited to once per second per query and four lists per second globally. High-frequency result lists remain in chat history but are not individually written to the console/log.
-
-By default each query retains the nearest 4096 targets for pagination, while the count can be larger. Scan/refresh labels indicate incomplete results. Old links stop working when their targets or queries are no longer valid.
-
-Blocks use cyan outlines; heuristic structures/features use red. RGB colors are unchanged by distance. Opacity and width fall more noticeably around 32 blocks, ranging approximately from alpha 250 / 3 px nearby to alpha 100 / 1.5 px far away. Outlines remain visible through terrain. Entities use vanilla glowing outlines; clearing Observer preserves server-provided glowing. Biomes only draw the selected navigation sample.
-
-## Data and detection limits
-
-Only data already received and still loaded by the client is searched. Observer does not read the seed, server structure starts or unloaded chunks. Single-player and multiplayer are supported within this boundary.
-
-Structures/features are heuristic candidates, not authoritative generation records. Player buildings, damaged structures and partially loaded areas can cause false positives or misses. Bounds are estimated axis-aligned boxes and navigation points are received evidence positions, not guaranteed entrances.
-
-Mineshafts use support/passage connectivity, then nearby candidates are merged with horizontal/vertical gaps of 12/8 blocks; independent nearby mines may merge. Other structures use type-specific merging. Buried treasure remains a single chest box. Shipwrecks require wooden trapdoors as well as hull materials and a chest, so damaged ships may not match. See the detailed [detection rules (Chinese)](docs/DETECTION.md).
-
-Biome results represent matching chunks, not distinct biome regions; each chunk contributes its nearest matching 4×4×4 sample. `diamond_ore` does not include `deepslate_diamond_ore`. Entity queries only know entities received by the client. Distant-terrain visuals without actual client block data cannot be searched.
-
-## Lifecycle and performance
-
-Queries survive respawn and dimension changes; switching dimensions clears old results and rebuilds the index. Disconnecting clears all queries. Unloading a chunk removes its results. No active queries means no scanning.
-
-The main thread samples incrementally under a soft budget. Background computation handles evidence, merging and nearest-target selection without accessing live world objects. Fast movement may leave a scan backlog. The budget is not an absolute frame-time or FPS guarantee.
-
-Edit `config/observer.json` and restart:
+Generated at `config/observer.json` in your game instance after the first launch. Restart the game after making changes. Default values:
 
 ```json
 {
@@ -104,18 +80,23 @@ Edit `config/observer.json` and restart:
 }
 ```
 
-Ranges: scan budget 0.25–10 ms; sections per tick 1–128; retained results per query 8–65536; global rendered boxes 8–4096; queries 1–32; background refresh interval 100–10000 ms. Entities refresh about every 100 ms. For lower overhead, try a 1 ms scan budget and 128 outlines. Very common blocks such as stone or air can produce many matches.
+## Building from Source
 
-## Building
+Install JDK 25, set `JAVA_HOME`, and navigate to the repository root:
 
-The repository excludes tests. With JDK 25, run from the repository root `./gradlew build` (`gradlew.bat` on Windows). Output: `build/libs/observer-2.1.0.jar`. Production JARs exclude the test mod.
+```powershell
+.\gradlew.bat assemble
+```
 
-[Architecture (Chinese)](docs/ARCHITECTURE.md) · [Algorithms and course project (Chinese)](docs/ALGORITHMS.md) · [Testing and verification (Chinese)](docs/TESTING.md) · [License: MIT](LICENSE)
+On Linux/macOS, run `sh ./gradlew assemble`. The first build requires an internet connection to download Gradle, Fabric, and Minecraft compilation dependencies; this repository does not bundle offline dependencies. The output JAR will be located at `build/libs/observer-2.1.0.jar`.
 
-## 26.3 update (2.1.0)
+## Downloads & Compatible Versions
 
-Use /obs structure abandoned_camp for all camps, or select one of 18 abandoned_camp_<biome> variants with Tab. Detection combines the exact biome, white wool stairs, fences, storage and dirt paths. This is heuristic: player-built tents may match, damaged or unloaded camps may be missed, and boxes are not server structure bounds. Straw beds are optional because some vanilla tents have none.
+- [Minecraft 26.3: Observer v2.1.0](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.0)
+- [Minecraft 26.2: Observer v2.0.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.0.1)
 
-New blocks, biomes and entities are available through live registry lookup and completion, for example /obs block straw_bed, /obs block poplar_log and /obs biome dappled_forest. Cushions are entities; select their IDs using /obs entity completion.
+Please download the JAR file from the corresponding Release.
 
-Validation: compiled against Minecraft 26.3, Loader 0.19.5 and Fabric API 0.161.0+26.3; 164 regression checks passed, and isolated client startup initialized successfully. Full in-world and visual checks were not performed. Gradle downloads were network-limited; the delivered JAR was compiled and packaged using installed dependencies.
+## Future Plans
+
+Adding a feature to invert the climate noise field from known biome and terrain data to predict and navigate toward unexplored biomes, which is currently in the technical exploration phase. While a U-Net architecture achieved great success on this task, I hope to find a high-performance non-learning approach to make cross-version migration easier and lower the barrier to using the mod.
