@@ -1,11 +1,15 @@
-# Observer 2.1.1
+# Observer 2.1.2
 
 Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过命令检索客户端已加载的方块、实体、群系及结构候选，并持续更新结果、显示高亮和提供视角导航。
+
+## 2.1.2 更新
+
+优化熔岩湖、紫晶洞和地牢检测，减少重复扫描；改进扫描调度、结构实例追踪与高亮目标排序。修复区块卸载时的结果统计、重复提示及后台任务恢复问题。
 
 ## 安装
 
 1. 准备 Minecraft Java Edition **26.3**、Java **25**、Fabric Loader **0.19.5**、Fabric API **0.161.0+26.3**。
-2. 从文末对应 Release 下载 `observer-2.1.0.jar` 放入该游戏实例的 `mods` 文件夹，同时安装 Fabric API。
+2. 从文末对应 Release 下载 `observer-2.1.2.jar` 放入该游戏实例的 `mods` 文件夹，同时安装 Fabric API。
 3. 确保 `mods` 内只有一份 Observer，启动游戏并进入世界。
 
 无需将源码文件夹放入游戏。Mod 只读取客户端实际收到的数据，不获取世界种子、服务端结构起点或未加载区域；不能替代全世界结构定位器。结构识别可能把玩家建筑当作候选。
@@ -87,11 +91,11 @@ Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过�
 .\gradlew.bat assemble
 ```
 
-Linux/macOS 可用 `sh ./gradlew assemble`。首次构建需要联网下载 Gradle、Fabric 与 Minecraft 编译依赖；本包不是离线依赖包。输出位于 `build/libs/observer-2.1.0.jar`。
+Linux/macOS 可用 `sh ./gradlew assemble`。首次构建需要联网下载 Gradle、Fabric 与 Minecraft 编译依赖；本包不是离线依赖包。输出位于 `build/libs/observer-2.1.2.jar`。
 
 ## 下载与兼容版本
 
-[Minecraft 26.3：Observer v2.1.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.1)
+[Minecraft 26.3：Observer v2.1.2](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.2)
 
 更低版本的release已停止维护。
 
