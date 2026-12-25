@@ -1,6 +1,6 @@
 # Observer 2.1.0
 
-Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过命令检索客户端已加载的方块、实体、群系及结构候选，并持续更新结果、显示高亮和提供视角导航。服务端无需安装本 Mod
+Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过命令检索客户端已加载的方块、实体、群系及结构候选，并持续更新结果、显示高亮和提供视角导航。
 
 ## 安装
 
@@ -10,7 +10,7 @@ Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过�
 
 无需将源码文件夹放入游戏。Mod 只读取客户端实际收到的数据，不获取世界种子、服务端结构起点或未加载区域；不能替代全世界结构定位器。结构识别可能把玩家建筑当作候选。
 
-## 五分钟上手
+## 如何使用
 
 按游戏聊天键打开输入框，依次尝试：
 
@@ -95,3 +95,6 @@ Linux/macOS 可用 `sh ./gradlew assemble`。首次构建需要联网下载 Grad
 - [Minecraft 26.2：Observer v2.0.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.0.1)
 
 请下载对应 Release 的 JAR 文件。
+
+## 下一步更新计划
+增加根据已有群系和地形信息，反演气候噪声场并进行未知群系预测和导航的功能，目前尚在技术探索阶段。U-Net架构在这个任务上取得了大成功，但我希望找到一个高性能的非学习方法，方便跨版本迁移，而且也降低了使用模组的门槛。
