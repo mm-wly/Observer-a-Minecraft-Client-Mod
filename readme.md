@@ -1,4 +1,4 @@
-# Observer 2.1.0
+# Observer 2.1.1
 
 Observer 是 Minecraft Java Edition 26.3 的纯客户端 Fabric Mod。它通过命令检索客户端已加载的方块、实体、群系及结构候选，并持续更新结果、显示高亮和提供视角导航。
 
