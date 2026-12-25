@@ -91,8 +91,9 @@ Linux/macOS 可用 `sh ./gradlew assemble`。首次构建需要联网下载 Grad
 
 ## 下载与兼容版本
 
-- [Minecraft 26.3：Observer v2.1.0](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.0)
-- [Minecraft 26.2：Observer v2.0.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.0.1)
+[Minecraft 26.3：Observer v2.1.1](https://github.com/mm-wly/Observer-a-Minecraft-Client-Mod/releases/tag/v2.1.1)
+
+更低版本的release已停止维护。
 
 请下载对应 Release 的 JAR 文件。
 
